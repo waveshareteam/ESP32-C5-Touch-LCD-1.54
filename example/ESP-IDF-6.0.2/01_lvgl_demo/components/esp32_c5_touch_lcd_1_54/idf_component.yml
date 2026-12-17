@@ -1,0 +1,23 @@
+dependencies:
+  esp_codec_dev:
+    public: true
+    version: ~1.5
+  espressif/button: 4.1.6
+  espressif/bmi270: 1.0.2
+  espressif/esp_lcd_touch_cst816s: ^1.1.0
+  espressif/esp_lvgl_adapter:
+    public: true
+    version: ^0.3.*
+  idf: '>=5.3'
+  lvgl/lvgl: '>=8,<10'
+  waveshare/custom_io_expander_ch32v003: ^1.0.1
+  waveshare/pcf85063a: ^1.0.1
+
+description: Board Support Package (BSP) for Waveshare ESP32-C5-TOUCH-LCD-1.54
+repository: git://github.com/waveshareteam/Waveshare-ESP32-components.git
+tags:
+- bsp
+targets:
+- esp32c5
+url:  https://github.com/waveshareteam/Waveshare-ESP32-components
+version: 1.0.0
