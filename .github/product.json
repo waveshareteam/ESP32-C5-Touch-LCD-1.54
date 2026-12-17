@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/waveshareteam/esp32-repo-template/v1/schema/product.schema.json",
+  "product": "ESP32-C5-Touch-LCD-1.54",
+  "product_url": "https://www.waveshare.net/shop/ESP32-C5-Touch-LCD-1.54.htm",
+  "tier": 0,
+  "target": "esp32c5",
+  "esp_idf": {
+    "versions": ["v6.0.2"]
+  },
+  "arduino": {
+    "core": "3.3.10",
+    "fqbn": "esp32:esp32:esp32c5:FlashSize=16M,PSRAM=enabled,CDCOnBoot=cdc,PartitionScheme=app3M_fat9M_16MB"
+  },
+  "factory_firmware": {
+    "esp_idf": "v5.5.5"
+  },
+  "overrides": {
+    "markdown_audit": {
+      "classification_rules": [
+        {
+          "category": "embedded_upstream",
+          "patterns": [
+            "examples/esp-idf/05_mp3_play/components/brookesia_core/*.md",
+            "examples/esp-idf/05_mp3_play/components/brookesia_core/docs/*.md"
+          ]
+        },
+        {
+          "category": "first_party_customer",
+          "patterns": [
+            "examples/factory/components/AIChats/README.md",
+            "examples/factory/components/AIChats/README_ZH.md"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,12 +1,14 @@
 # C5 工厂桌面与小智
 
+[English](README.md) | [简体中文](README_ZH.md)
+
 在工厂工程根目录使用 ESP-IDF 5.5.5 执行以下命令。首次从旧版工程升级时，请使用新的构建目录，确保引导程序包含 factory_return 组件。
 
 ```shell
 idf.py -B build-dual build merge-bin
 ```
 
-将 `build-dual/merged-binary.bin` 从地址 `0x0` 写入 16 MB Flash。合并镜像覆盖 NVS，原有 Wi-Fi 等设置可能需要重新配置。也可以通过 `idf.py -B build-dual flash` 按分区烧录，保留原 NVS。
+将 `build-dual/merged-binary.bin` 从地址 `0x0` 按现有 16 MB Flash 布局烧录。合并镜像覆盖 NVS，原有 Wi-Fi 等设置可能需要重新配置。也可以通过 `idf.py -B build-dual flash` 按分区烧录，保留原 NVS。
 
 开机默认进入工厂桌面。点击 AIChats 后重启进入小智。双击 BOOT 切回工厂分区并重启。也可以按板载硬件复位键或断电重新上电返回桌面。
 
