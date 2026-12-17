@@ -1,82 +1,19 @@
-# 小说、视频与相册应用（ESP32-C5，240 × 240）
+# EBook, VideoPlayer, and Photos
 
-小说、视频和相册应用随主程序安装到桌面。SD 卡使用当前板卡 BSP 的共享 SPI 接口挂载；无卡或目录为空时可正常打开应用查看提示。插卡后重新打开应用会重新扫描。
+[English](APP_MEDIA_README.md) | [简体中文](APP_MEDIA_README_ZH.md)
 
-## 小说 EBook
+Put the media in the directories below at the root of a microSD card. Reopen the app after inserting the card to rescan it.
 
-- SD 卡根目录创建 `fiction`，放入 UTF-8 编码的 `.txt` 文件，支持带 BOM 的 UTF-8。
-- 点击文件进入阅读，向左滑下一页，向右滑上一页，向上滑返回书架。
-- 使用参考工程的中文字体，按页流式读取，不将整本小说载入内存。字体覆盖范围与参考工程相同。
-- 阅读界面恢复 S3 原样式：白底正文与底部 28px 页码栏，没有标题、返回或翻页按钮。页码仅显示数字，读到末尾后显示当前页 / 总页数。左右滑动翻页，上滑回到书架。
-- 已启用 FATFS 长文件名和 UTF-8 文件名；GBK 文本需要先转为 UTF-8。
+| App | Directory | Supported files |
+| --- | --- | --- |
+| EBook | `fiction/` | UTF-8 `.txt`, with or without a BOM |
+| VideoPlayer | `video/` | MJPEG `.avi`, up to 240 × 240, without audio |
+| Photos | `photo/` | Baseline `.jpg` or `.jpeg`, up to 1024 × 1024 and 2 MB |
 
-## 视频 VideoPlayer
+In EBook, swipe left or right to turn pages and up to return to the bookshelf. Photos uses left and right to cycle through the images, and up or the system Back action to return to the list. Photos does not support PNG or EXIF auto-rotation.
 
-- SD 卡根目录创建 `video`，放入 MJPEG 编码的 `.avi` 文件。
-- 最大画面尺寸为 240 × 240，居中显示；建议先使用 10 fps。实际播放帧率需要实机确认。
-- 点击文件播放，点击播放画面停止并返回列表。视频结束自动返回列表。
-- 与参考工程一致，仅播放视频画面，无音频输出。不支持 H.264、MP4 或超出屏幕尺寸的视频。
-- 可使用 FFmpeg 转换（示例）：
-
-  ```sh
-  ffmpeg -i input.mp4 -an -vf "scale=240:240:force_original_aspect_ratio=decrease,pad=240:240:(ow-iw)/2:(oh-ih)/2,fps=10" -c:v mjpeg -q:v 6 -pix_fmt yuvj420p output.avi
-  ```
-
-## 验证
-
-已使用 ESP-IDF v5.5.5、目标 `esp32c5` 完成 `idf.py build`，编译和链接通过。生成 `build/01_factory.bin`，大小 `0x4c8020` 字节，应用分区剩余约 55%。构建记录见 `build/photos-fullscreen-build.log`。
-
-重新构建运行 `idf.py build`。完整烧录使用 `idf.py flash`，同时写入工程现有的音乐 SPIFFS 镜像。
-
-上板检查：无卡启动、中文长文件名、小说连续翻页至末页、视频自然结束与点击停止、反复退出并重开两个应用，以及同时检查桌面/触摸/音乐功能。此次修改没有执行烧录或实机测试。
-
-
-## 打开第三个应用复位的修复
-
-框架最多保留两个运行应用，启动第三个会关闭最早的应用并移除最近任务缩略图。缩略图的父子控件各自持有智能指针，删除父控件时 LVGL 已经递归释放子控件；旧清理逻辑随后对悬空子指针调用 `lv_obj_is_valid`。当前 LVGL 的该接口会访问候选对象的父链，因此会产生日志中的 `Load access fault`。
-
-修复采用 `LV_EVENT_DELETE` 跟踪控件生命周期，智能指针释放时只删除仍存活的对象；框架对原始指针的显式有效性检查改为遍历存活控件并比较地址。没有改变两个应用的运行数量限制。
-
-本地回归测试位于 `tests/lv_obj_lifetime`，直接测试生产智能指针代码，模拟 LVGL 父子递归删除和删除事件；覆盖父控件先释放（1000 次）、子控件先释放、共享持有、外部删除、同地址复用以及子控件事件冒泡。使用 MinGW g++ 编译和执行通过。此测试不代替实机 LVGL 集成测试。运行命令：
+Tap a video to play it, then tap the picture to stop and return to the list. For conversion, start with 10 fps:
 
 ```sh
-g++ -std=c++17 -Wall -Wextra -Werror -Itests/lv_obj_lifetime/stubs -Icomponents/brookesia_core/gui/lvgl tests/lv_obj_lifetime/test.cpp -o build/lv_obj_lifetime_test.exe
-./build/lv_obj_lifetime_test.exe
+ffmpeg -i input.mp4 -an -vf "scale=240:240:force_original_aspect_ratio=decrease,pad=240:240:(ow-iw)/2:(oh-ih)/2,fps=10" -c:v mjpeg -q:v 6 -pix_fmt yuvj420p output.avi
 ```
-
-同时修正了 SD 长文件名警告使用错误配置宏的问题。先前日志中的 SD 挂载 `ESP_ERR_TIMEOUT` 是独立问题；用户随后提供的日志已显示 SK32G SDHC 卡成功挂载，速度为 20 MHz。重新烧录后应连续打开小说、视频和第三个应用，并反复切换和关闭验证。
-
-
-## 视频 DMA 发送内存不足的修复
-
-用户日志中的 `Failed to allocate priv TX buffer` 发生在解码完成后的 LCD SPI 发送阶段。整帧 240 × 240 × 2 = 115,200 字节从非内部 DMA 内存直接发送时，SPI 驱动会尝试申请整帧内部 DMA 临时缓冲区，内存不足导致画面发送失败。
-
-解码帧现显式分配到 PSRAM，另申请固定 3,840 字节、64 字节对齐的内部 DMA 缓冲区。每次复制最多八行到该缓冲区并等待发送完成，再复用同一缓冲区发送下一条；退出及初始化失败时均释放这两块内存。传输失败时显示独立错误提示，避免误报成视频格式不支持，并停止继续发送后续帧。
-
-`tests/video_frame_blit` 直接测试生产分条发送函数，以模拟发送端验证 1,440 种画面尺寸的坐标、像素内容、缓冲区边界及同步复用，并覆盖发送失败立即返回和非法参数。MinGW GCC 测试通过，ESP-IDF C5 编译、链接通过。测试命令：
-
-```sh
-gcc -std=c11 -Wall -Wextra -Werror -Itests/video_frame_blit/stubs -Icomponents/VideoPlayer/video_init tests/video_frame_blit/test.c -o build/video_frame_blit_test.exe
-./build/video_frame_blit_test.exe
-```
-
-此次未执行烧录或实机播放。重新烧录后应使用刚才触发 DMA 错误的两个 AVI 文件验证播放、点击停止、自然结束及重复打开。
-
-
-## 相册 Photos
-
-- 相册已安装到桌面，SD 卡根目录建立 `photo`，放入 `.jpg` 或 `.jpeg`（扩展名不区分大小写）。
-- 点击文件后全屏查看照片，没有按钮和计数栏。左右滑动切换照片，首尾循环；上滑或系统返回操作回到文件列表。
-- 支持普通 baseline JPEG，最大 1024 × 1024，文件不超过 2 MB。图片在完整的 240 × 240 区域中等比例居中显示，大图缩小适配。暂不支持 PNG 和 EXIF 自动旋转。
-- 图像在 PSRAM 中解码，通过 LVGL 正常绘制；切换照片前释放旧像素，退出时释放像素和文件列表。空目录、读取失败、超尺寸及解码失败显示提示。
-
-## 小说正文和翻页界面修复
-
-旧界面在隐藏容器中创建和测量依赖 flex 的 textarea；手势处理挂在默认允许手势继续向上查找的容器上。当前 LVGL 会沿 `GESTURE_BUBBLE` 查找处理对象，导致小说的处理函数收不到滑动。当前阅读界面先显示阅读容器，使用固定 220 × 192 正文 label，并明确设置白色底色与深色文字；阅读容器关闭手势向上查找，直接接收翻页手势。界面按 S3 参考样式保留正文及底部 28px 页码栏，不设置标题、返回或翻页按钮。页码由独立数字字体显示，不显示 `Page` 或 `+`。
-
-分页逐个完整 UTF-8 字符测量，保留原文件字节偏移，过滤 CR 时不破坏 CRLF 的文件位置。错误编码、空文件及读取失败有明确提示。GBK / UTF-16 文件须先转换为 UTF-8。
-
-`tests/ebook_pagination/test.cpp` 直接测试生产分页辅助代码，以模拟排版高度验证 251 页中文、ASCII、四字节 UTF-8 和 CRLF 文本的往返一致性、反向读取、读取块末尾截断字符、末页及异常编码；本地测试通过。相册和阅读界面编译、链接通过；尚未执行实机显示、触摸或图片解码验证。
-
-
-用户确认恢复 S3 参考工程的小说阅读样式：已移除新增标题、返回和翻页按钮，恢复白底正文、底部页码栏；保留 UTF-8 分页及手势接收修复。正文区域为 220 × 192，底栏高度为 28。

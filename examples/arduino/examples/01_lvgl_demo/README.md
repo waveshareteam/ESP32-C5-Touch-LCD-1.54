@@ -1,0 +1,23 @@
+# 01_lvgl_demo
+
+[English](README.md) | [简体中文](README_ZH.md)
+
+## What It Does
+
+Run the LVGL widgets demo on the touch LCD.
+
+## Hardware Required
+
+- ESP32-C5-Touch-LCD-1.54 development board
+
+## How to Run
+
+Set the Arduino IDE sketchbook to [`examples/arduino/`](../../) and select **ESP32C5 Dev Module**. Set Flash Size to 16MB, enable PSRAM and USB CDC On Boot, and choose **16M Flash (3MB APP/9.9MB FATFS)** for Partition Scheme, as specified in [product.json](../../../../.github/product.json). Upload with the Arduino-ESP32 version listed on the repository home page and use a serial monitor at 115200 baud.
+
+## Expected Result
+
+The LCD shows interactive widgets that respond to touch.
+
+## Troubleshooting
+
+None yet.

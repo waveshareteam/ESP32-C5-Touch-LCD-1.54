@@ -13,5 +13,25 @@
   },
   "factory_firmware": {
     "esp_idf": "v5.5.5"
+  },
+  "overrides": {
+    "markdown_audit": {
+      "classification_rules": [
+        {
+          "category": "embedded_upstream",
+          "patterns": [
+            "examples/esp-idf/05_mp3_play/components/brookesia_core/*.md",
+            "examples/esp-idf/05_mp3_play/components/brookesia_core/docs/*.md"
+          ]
+        },
+        {
+          "category": "first_party_customer",
+          "patterns": [
+            "examples/factory/components/AIChats/README.md",
+            "examples/factory/components/AIChats/README_ZH.md"
+          ]
+        }
+      ]
+    }
   }
 }
